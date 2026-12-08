@@ -1,0 +1,39 @@
+# Henter børsdata automatisk og lagrer dem i data/-mappen, som nettsiden leser.
+#  - Kurs og nøkkeltall: ca. hvert 20. minutt mens Oslo Børs er åpen
+#  - Kurshistorikk og utbytte: én gang om dagen etter stengetid
+#  - Alt sammen med en gang når aksjelisten endres
+name: Hent børsdata
+on:
+  schedule:
+    - cron: "*/20 7-15 * * 1-5"   # UTC (= 08–17 norsk tid)
+    - cron: "45 16 * * 1-5"       # etter stengetid: også historikk
+  push:
+    paths: ["aksjer.txt", "hent_data.py", ".github/workflows/hent-data.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: borsdata
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install yfinance
+      - name: Hent data
+        run: |
+          if [ "${{ github.event.schedule }}" = "*/20 7-15 * * 1-5" ]; then
+            python hent_data.py kurs
+          else
+            python hent_data.py kurs historikk
+          fi
+      - name: Lagre nye data
+        run: |
+          git config user.name "borsdata-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data
+          git diff --cached --quiet && exit 0
+          git commit -m "Oppdaterte børsdata"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
