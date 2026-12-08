@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Børsoversikt</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --kort: #ffffff; --tekst: #191919; --tekst2: #666666; --linje: #e3e5e8;
+    --serie: #257de0; --ma50: #f47230; --ma200: #6a4ce2;
+    --opp: #0a7d1c; --ned: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111214; --kort: #191919; --tekst: #efefef; --tekst2: #9c9c9c; --linje: #2e3033;
+      --serie: #338ced; --ma50: #e76624; --ma200: #9887ef;
+      --opp: #34c759; --ned: #ff6b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--tekst); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 12px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  .liten { color: var(--tekst2); font-size: .85rem; }
+  a { color: var(--serie); }
+  button { font: inherit; cursor: pointer; }
+  .opp { color: var(--opp); } .ned { color: var(--ned); }
+
+  /* Oversikt */
+  #liste { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .rad { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; padding: 12px 14px;
+         display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left; color: inherit; width: 100%; }
+  .rad:hover { border-color: var(--serie); }
+  .rad .navn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rad .kurs { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .rad .endr { text-align: right; font-variant-numeric: tabular-nums; }
+  .rad svg { grid-column: 1 / -1; width: 100%; height: 40px; margin-top: 6px; }
+
+  /* Detaljer */
+  #detalj { display: none; }
+  .tilbake { background: none; border: none; color: var(--serie); padding: 4px 0; margin-bottom: 8px; }
+  .boks { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .stor { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .nokkel { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; }
+  .nokkel div span { display: block; color: var(--tekst2); font-size: .8rem; }
+  .nokkel div b { font-variant-numeric: tabular-nums; font-weight: 600; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .knapper { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+  .knapper button { border: 1px solid var(--linje); background: var(--kort); color: var(--tekst);
+                    border-radius: 999px; padding: 4px 12px; }
+  .knapper button.valgt { background: var(--serie); border-color: var(--serie); color: #fff; }
+  .forklaring { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--tekst2); margin-left: auto; }
+  .forklaring i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 4px; }
+  .graf { position: relative; }
+  .graf svg { width: 100%; display: block; touch-action: pan-y; }
+  .tips { position: absolute; pointer-events: none; background: var(--kort); border: 1px solid var(--linje);
+          border-radius: 8px; padding: 6px 8px; font-size: .8rem; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+          display: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid var(--linje); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  .trend { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: .9rem;
+           border: 1px solid currentColor; }
+  .rekke { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .hoyre { margin-left: auto; }
+  .knapp { border: 1px solid var(--serie); background: var(--serie); color: #fff; border-radius: 999px; padding: 6px 14px; }
+  .knapp.lys { background: var(--kort); color: var(--serie); }
+  #velg { display: none; }
+  #sok { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--linje); border-radius: 10px;
+         background: var(--bg); color: var(--tekst); margin-bottom: 8px; }
+  .valg { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--linje); cursor: pointer; }
+  .valg input { width: 20px; height: 20px; accent-color: var(--serie); flex: none; }
+  .valg .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .valg .k { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .melding { background: var(--kort); border: 1px solid var(--linje); border-radius: 12px; padding: 16px; }
+  a.rad { text-decoration: none; }
+  .tilbake { display: inline-block; text-decoration: none; }
+  #faner { display: flex; gap: 8px; margin: 0 0 14px; }
+  #faner button { font: inherit; font-weight: 600; border: 1px solid var(--linje); background: var(--kort); color: var(--tekst);
+                  border-radius: 999px; padding: 6px 16px; }
+  #faner button.valgt { background: var(--serie); border-color: var(--serie); color: #fff; }
+  .chip { display: inline-block; text-decoration: none; border: 1px solid var(--linje); background: var(--kort); color: var(--tekst);
+          border-radius: 999px; padding: 4px 12px; font-size: .9rem; }
+  .chip.valgt { background: var(--serie); border-color: var(--serie); color: #fff; }
+  td a { color: var(--tekst); font-weight: 600; text-decoration: none; }
+  .sorter { background: none; border: none; color: var(--tekst2); font: inherit; font-weight: 600; padding: 0; cursor: pointer; }
+  #tabell { overflow-x: auto; }
+  table.svar td:nth-child(2), table.svar th:nth-child(2) { text-align: left; }
+  table.svar td:first-child { width: 2em; color: var(--tekst2); }
+  @media (max-width: 500px) { table { font-size: .88rem; } td, th { padding: 6px 3px; } }
+  #detalj, #sporsmal { display: none; }
+</style>
+
+</head>
+<body>
+<main>
+  <p class="liten" style="margin:0 0 6px"><a href="/">← Alle programmer</a></p>
+  <header>
+    <h1>Børsoversikt</h1>
+    <span class="liten" id="oppdatert">Laster …</span>
+    <a class="liten" href="https://github.com/enurpriv/bors/edit/main/aksjer.txt" target="_blank">Endre listen</a>
+  </header>
+
+  <nav id="faner">
+    <button data-side="oversikt" onclick="location.hash=''">Oversikt</button>
+    <button data-side="sporsmal" onclick="location.hash='sporsmal'">Spørsmål</button>
+  </nav>
+
+  <section id="oversikt">
+    <div id="liste"></div>
+    <div class="boks" style="margin-top:12px">
+      <h2>Sammenligning</h2>
+      <div id="tabell"></div>
+      <p class="liten" style="margin:6px 0 0">Trykk på en kolonne for å sortere. * 12 mnd = totalavkastning (kurs + utbytte).</p>
+    </div>
+    <p class="liten">Kurser fra Yahoo Finance, ca. 15–20 minutter forsinket. Oppdateres omtrent hvert 20. minutt mens børsen er åpen.</p>
+  </section>
+
+  <section id="detalj"></section>
+  <section id="sporsmal"></section>
+</main>
+
+<script>
+// ---------- Hjelpere ----------
+const nf = (x, d = 2) => x == null ? "–" : x.toLocaleString("nb-NO", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pst = x => x == null ? "–" : (x > 0 ? "+" : "") + nf(x, 1) + " %";
+const klasse = x => x == null ? "" : x > 0 ? "opp" : x < 0 ? "ned" : "";
+const pil = x => x == null ? "" : x > 0 ? "▲ " : x < 0 ? "▼ " : "";
+function stortTall(x) {
+  if (x == null) return "–";
+  if (x >= 1e9) return nf(x / 1e9, 1) + " mrd";
+  if (x >= 1e6) return nf(x / 1e6, 1) + " mill";
+  return nf(x, 0);
+}
+const dato = s => new Date(s + "T12:00:00").toLocaleDateString("nb-NO", { day: "numeric", month: "short", year: "numeric" });
+const svgNS = "http://www.w3.org/2000/svg";
+function el(tag, attr = {}, forelder) {
+  const e = document.createElementNS(svgNS, tag);
+  for (const k in attr) e.setAttribute(k, attr[k]);
+  if (forelder) forelder.appendChild(e);
+  return e;
+}
+
+// Glidende gjennomsnitt over n dager
+function snitt(kurser, n) {
+  const ut = []; let sum = 0;
+  kurser.forEach((k, i) => {
+    sum += k[1];
+    if (i >= n) sum -= kurser[i - n][1];
+    ut.push(i >= n - 1 ? sum / n : null);
+  });
+  return ut;
+}
+// Endring i prosent fra et antall dager tilbake (kalenderdager)
+function endringSiden(kurser, dager, fraDato) {
+  const siste = kurser[kurser.length - 1];
+  const grense = fraDato || new Date(new Date(siste[0]) - dager * 864e5).toISOString().slice(0, 10);
+  const start = kurser.find(k => k[0] >= grense);
+  if (!start || start === siste || kurser[0][0] > grense) return null;
+  return (siste[1] / start[1] - 1) * 100;
+}
+function dagensEndring(a) {
+  const k = a.kurser || [];
+  const forrige = a.forrige ?? (k.length > 1 ? k[k.length - 2][1] : null);
+  return forrige ? (a.kurs / forrige - 1) * 100 : null;
+}
+function trend(a) {
+  const k = a.kurser, m50 = snitt(k, 50), m200 = snitt(k, 200);
+  const p = a.kurs, s50 = m50[m50.length - 1], s200 = m200[m200.length - 1];
+  if (s50 == null || s200 == null) return { tekst: "For lite historikk", kl: "" };
+  if (p > s50 && s50 > s200) return { tekst: "Stigende trend", kl: "opp",
+    hvorfor: "Kursen ligger over snittet for de siste 50 dagene, og 50-dagerssnittet ligger over 200-dagerssnittet." };
+  if (p < s50 && s50 < s200) return { tekst: "Fallende trend", kl: "ned",
+    hvorfor: "Kursen ligger under snittet for de siste 50 dagene, og 50-dagerssnittet ligger under 200-dagerssnittet." };
+  return { tekst: "Blandet / sidelengs", kl: "",
+    hvorfor: "Kursen og snittene for 50 og 200 dager peker ikke samme vei." };
+}
+
+// ---------- Små kurver i oversikten ----------
+function minikurve(svg, kurser, farge) {
+  const d = kurser.slice(-65); // ca. 3 måneder
+  const B = 300, H = 40, min = Math.min(...d.map(x => x[1])), max = Math.max(...d.map(x => x[1]));
+  svg.setAttribute("viewBox", `0 0 ${B} ${H}`); svg.setAttribute("preserveAspectRatio", "none");
+  const pts = d.map((x, i) => `${(i / (d.length - 1)) * B},${H - 3 - ((x[1] - min) / (max - min || 1)) * (H - 6)}`);
+  el("polyline", { points: pts.join(" "), fill: "none", stroke: farge, "stroke-width": 2,
+    "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round" }, svg);
+}
+
+// ---------- Stor kursgraf med glidende snitt og hover ----------
+function kursgraf(boks, a, dager, visSnitt) {
+  boks.innerHTML = "";
+  const alle = a.kurser, m50 = snitt(alle, 50), m200 = snitt(alle, 200);
+  const fra = new Date(new Date(alle[alle.length - 1][0]) - dager * 864e5).toISOString().slice(0, 10);
+  const idx = alle.map((k, i) => i).filter(i => alle[i][0] >= fra);
+  const B = Math.max(300, boks.clientWidth || 800), H = B < 600 ? 240 : 300, ml = 8, mr = 48, mt = 10, mb = 26;
+  const verdier = idx.flatMap(i => visSnitt ? [alle[i][1], m50[i], m200[i]] : [alle[i][1]]).filter(v => v != null);
+  let min = Math.min(...verdier), max = Math.max(...verdier);
+  const pad = (max - min) * 0.06 || 1; min -= pad; max += pad;
+  const x = j => ml + (j / (idx.length - 1)) * (B - ml - mr);
+  const y = v => mt + (1 - (v - min) / (max - min)) * (H - mt - mb);
+
+  const svg = el("svg", { viewBox: `0 0 ${B} ${H}`, role: "img",
+    "aria-label": `Kursutvikling for ${a.navn}` });
+  // Rutenett og y-akse til høyre
+  const steg = finSteg((max - min) / 5);
+  for (let v = Math.ceil(min / steg) * steg; v <= max; v += steg) {
+    el("line", { x1: ml, x2: B - mr, y1: y(v), y2: y(v), stroke: "var(--linje)", "stroke-width": 1 }, svg);
+    const t = el("text", { x: B - mr + 6, y: y(v) + 4, fill: "var(--tekst2)", "font-size": 12 }, svg);
+    t.textContent = nf(v, v >= 100 ? 0 : steg < 1 ? 1 : 0);
+  }
+  // Datoer langs x-aksen
+  const antall = B < 600 ? 3 : 5;
+  for (let n = 0; n < antall; n++) {
+    const j = Math.round(n * (idx.length - 1) / (antall - 1));
+    const t = el("text", { x: x(j), y: H - 6, fill: "var(--tekst2)", "font-size": 12,
+      "text-anchor": n === 0 ? "start" : n === antall - 1 ? "end" : "middle" }, svg);
+    const d = new Date(alle[idx[j]][0]);
+    t.textContent = d.toLocaleDateString("nb-NO", dager > 400 ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" });
+  }
+  const linje = (serie, farge, bredde) => {
+    let d = "", ny = true;
+    idx.forEach((i, j) => {
+      const v = serie(i);
+      if (v == null) { ny = true; return; }
+      d += (ny ? "M" : "L") + x(j).toFixed(1) + "," + y(v).toFixed(1); ny = false;
+    });
+    el("path", { d, fill: "none", stroke: farge, "stroke-width": bredde, "stroke-linejoin": "round" }, svg);
+  };
+  if (visSnitt) {
+    linje(i => m200[i], "var(--ma200)", 1.5);
+    linje(i => m50[i], "var(--ma50)", 1.5);
+  }
+  linje(i => alle[i][1], "var(--serie)", 2);
+
+  // Hover / berøring: loddrett strek, prikk og forklaringsboks
+  const strek = el("line", { y1: mt, y2: H - mb, stroke: "var(--tekst2)", "stroke-width": 1, "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
+  const prikk = el("circle", { r: 5, fill: "var(--serie)", stroke: "var(--kort)", "stroke-width": 2, visibility: "hidden" }, svg);
+  const flate = el("rect", { x: 0, y: 0, width: B, height: H, fill: "transparent" }, svg);
+  boks.appendChild(svg);
+  const tips = document.createElement("div"); tips.className = "tips"; boks.appendChild(tips);
+  const vis = e => {
+    const r = svg.getBoundingClientRect();
+    const px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * B / r.width;
+    const j = Math.max(0, Math.min(idx.length - 1, Math.round((px - ml) / (B - ml - mr) * (idx.length - 1))));
+    const i = idx[j], v = alle[i][1];
+    strek.setAttribute("x1", x(j)); strek.setAttribute("x2", x(j)); strek.setAttribute("visibility", "visible");
+    prikk.setAttribute("cx", x(j)); prikk.setAttribute("cy", y(v)); prikk.setAttribute("visibility", "visible");
+    tips.innerHTML = `<b>${dato(alle[i][0])}</b><br>Kurs: ${nf(v)}` +
+      (visSnitt && m50[i] ? `<br>Snitt 50 d: ${nf(m50[i])}` : "") +
+      (visSnitt && m200[i] ? `<br>Snitt 200 d: ${nf(m200[i])}` : "");
+    tips.style.display = "block";
+    const sx = x(j) * r.width / B, bredde = tips.offsetWidth;
+    tips.style.left = Math.min(Math.max(0, sx + 12), r.width - bredde) + "px";
+    tips.style.top = "8px";
+  };
+  const skjul = () => { tips.style.display = "none"; strek.setAttribute("visibility", "hidden"); prikk.setAttribute("visibility", "hidden"); };
+  flate.addEventListener("pointermove", vis);
+  flate.addEventListener("pointerdown", vis);
+  flate.addEventListener("pointerleave", skjul);
+}
+function finSteg(r) {
+  const p = Math.pow(10, Math.floor(Math.log10(r))), f = r / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+
+// ---------- Utbyttegraf (stolper per år) ----------
+
+
+// ---------- Utbyttegraf (stolper per år) ----------
+function utbyttegraf(boks, a) {
+  boks.innerHTML = "";
+  const d = a.aar.map(r => [r.aar, r.utbytte]), B = Math.max(300, boks.clientWidth || 400), H = 200, mt = 22, mb = 24;
+  const max = Math.max(...d.map(x => x[1])) || 1;
+  const bredde = (B / d.length) * 0.6;
+  const svg = el("svg", { viewBox: `0 0 ${B} ${H}`, role: "img", "aria-label": `Utbytte per aksje per år for ${a.navn}` });
+  el("line", { x1: 0, x2: B, y1: H - mb, y2: H - mb, stroke: "var(--linje)" }, svg);
+  d.forEach(([aar, v], i) => {
+    const cx = (i + 0.5) * B / d.length, h = (v / max) * (H - mt - mb);
+    if (v > 0) {
+      const x0 = cx - bredde / 2, y0 = H - mb - h, r = Math.min(4, h);
+      el("path", { d: `M${x0},${H - mb}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + bredde - r}Q${x0 + bredde},${y0} ${x0 + bredde},${y0 + r}V${H - mb}Z`,
+        fill: "var(--serie)" }, svg).appendChild(Object.assign(el("title"), { textContent: `${aar}: ${nf(v)} ${a.valuta}` }));
+    }
+    el("text", { x: cx, y: H - mb - h - 6, "text-anchor": "middle", "font-size": 12, fill: "var(--tekst)" }, svg).textContent = v > 0 ? nf(v) : "0";
+    el("text", { x: cx, y: H - 6, "text-anchor": "middle", "font-size": 12, fill: "var(--tekst2)" }, svg).textContent =
+      aar + (i === d.length - 1 ? "*" : "");
+  });
+  boks.appendChild(svg);
+}
+
+// ---------- Data ----------
+let DATA = null;           // siste kurs og nøkkeltall (data/kurser.json)
+let AKSJER = [];           // alt samlet og utregnet per aksje
+const IDAG = () => DATA.oppdatert.slice(0, 10);
+const dagerFor = n => new Date(new Date(IDAG()).getTime() - n * 864e5).toISOString().slice(0, 10);
+
+async function hentHistorikk(kode) {
+  const svar = await fetch(`data/historikk/${kode}.json?t=${DATA.oppdatert}`);
+  if (!svar.ok) return null;
+  const h = await svar.json();
+  let d = new Date(h.start + "T12:00:00Z");  // pakk ut: startdato + antall dager mellom hver kurs
+  const kurser = h.dager.map((n, i) => { d = new Date(d.getTime() + n * 864e5); return [d.toISOString().slice(0, 10), h.kurser[i]]; });
+  return { kurser, utbytte: h.utbytte };
+}
+
+// Regner ut alt programmet viser for én aksje
+function regnUt(a, h) {
+  const kurser = h ? h.kurser.slice() : [];
+  const idag = IDAG();
+  if (kurser.length && kurser[kurser.length - 1][0] < idag) kurser.push([idag, a.kurs]);  // dagens kurs
+  else if (kurser.length) kurser[kurser.length - 1] = [kurser[kurser.length - 1][0], a.kurs];
+  const utb = h ? h.utbytte : [];
+  const utbMellom = (fra, til) => utb.filter(u => u[0] > fra && u[0] <= til).reduce((s, u) => s + u[1], 0);
+  const sluttkurs = til => { let k = null; for (const x of kurser) { if (x[0] <= til) k = x[1]; else break; } return k; };
+
+  // Årstabell: i år og 5 år bakover
+  const iAar = +idag.slice(0, 4), aar = [];
+  for (let y = iAar - 5; y <= iAar; y++) {
+    const iAaret = kurser.filter(x => x[0].startsWith(y + ""));
+    if (!iAaret.length) { aar.push({ aar: y, utbytte: utbMellom(`${y - 1}-12-31`, `${y}-12-31`) }); continue; }
+    const forAaret = sluttkurs(`${y - 1}-12-31`);
+    const start = forAaret ?? iAaret[0][1], slutt = iAaret[iAaret.length - 1][1];
+    const u = utbMellom(`${y - 1}-12-31`, `${y}-12-31`);
+    aar.push({ aar: y, start, slutt, delvis: forAaret == null, utbytte: u,
+      endring: (slutt / start - 1) * 100, direkte: u / slutt * 100, total: ((slutt + u) / start - 1) * 100 });
+  }
+  const hele = aar.slice(0, 5);                                   // de 5 hele årene
+  const medKurs = hele.filter(r => r.slutt != null);
+  const utbAar = y => utbMellom(`${y - 1}-12-31`, `${y}-12-31`);
+  const utb12 = utbMellom(dagerFor(365), idag);
+  const foerste = kurser.length ? kurser[0][0] : idag;
+
+  // Endring over en periode: kurs og totalavkastning (kurs + utbytte)
+  const periode = dager => {
+    const fra = dagerFor(dager);
+    if (foerste > fra) return { kurs: null, total: null };
+    const start = sluttkurs(fra);
+    return { kurs: (a.kurs / start - 1) * 100, total: ((a.kurs + utbMellom(fra, idag)) / start - 1) * 100 };
+  };
+  const vekstBase = utbAar(iAar - 6), vekstNaa = utbAar(iAar - 1);
+  return {
+    ...a, kurser, utbyttelist: utb, aar,
+    utb12, direkteNaa: utb12 ? utb12 / a.kurs * 100 : 0,
+    direkteSnitt: medKurs.length ? medKurs.reduce((s, r) => s + r.direkte, 0) / medKurs.length : null,
+    snittAar: medKurs.length,
+    utbVekst: vekstBase > 0 && foerste <= `${iAar - 6}-12-31` ? (vekstNaa / vekstBase - 1) * 100 : null,
+    aarMedUtbytte: hele.filter(r => r.utbytte > 0).length,
+    aarMedOkning: hele.filter(r => r.utbytte > utbAar(r.aar - 1) && utbAar(r.aar - 1) > 0).length,
+    fraTopp: a.aarHoy ? (a.kurs / a.aarHoy - 1) * 100 : null,
+    iSpenn: a.aarHoy && a.aarLav ? (a.kurs - a.aarLav) / (a.aarHoy - a.aarLav) * 100 : null,
+    periode,
+    harHistorikk: !!h,
+  };
+}
+
+// ---------- Faste spørsmål ----------
+const PERIODER = [["1 mnd", 31], ["3 mnd", 92], ["12 mnd", 365], ["3 år", 1096], ["5 år", 1827]];
+const SPORSMAL = [
+  { id: "direkte", tittel: "Høyest direkteavkastning nå",
+    forklaring: "Utbytte utbetalt de siste 12 månedene, delt på dagens kurs. Et engangsutbytte eller en kurs som har falt mye kan gjøre tallet kunstig høyt.",
+    verdi: a => a.direkteNaa, vis: v => nf(v, 1) + " %", synkende: true },
+  { id: "snitt", tittel: "Høyest snittavkastning siste 5 år",
+    forklaring: "Snittet av direkteavkastningen for hvert av de 5 siste hele årene. Jevner ut engangsutbytter og enkeltår.",
+    verdi: a => a.direkteSnitt, vis: (v, a) => nf(v, 1) + " %" + (a.snittAar < 5 ? ` <span class="liten">(${a.snittAar} år)</span>` : ""), synkende: true },
+  { id: "vekst", tittel: "Størst utbyttevekst",
+    forklaring: "Utbytte per aksje i fjor sammenlignet med for 5 år siden. Viser om selskapet deler ut stadig mer.",
+    verdi: a => a.utbVekst, vis: v => pst(v), synkende: true },
+  { id: "stabil", tittel: "Mest stabile utbyttebetalere",
+    forklaring: "Hvor mange av de 5 siste hele årene selskapet har betalt utbytte, og hvor mange ganger utbyttet har økt fra året før.",
+    verdi: a => a.aarMedUtbytte * 10 + a.aarMedOkning,
+    vis: (v, a) => `${a.aarMedUtbytte} av 5 år · økt ${a.aarMedOkning} ${a.aarMedOkning === 1 ? "gang" : "ganger"}`, synkende: true },
+  { id: "grad", tittel: "Utbyttegrad",
+    forklaring: "Hvor stor del av overskuddet selskapet deler ut. Over 100 % betyr at selskapet deler ut mer enn det tjener, og det er et faresignal.",
+    verdi: a => a.utbyttegrad == null ? null : a.utbyttegrad * 100,
+    vis: v => nf(v, 0) + " %" + (v > 100 ? ' <span class="ned">⚠ Faresignal</span>' : v > 80 ? ' <span class="liten">Høy</span>' : ""), synkende: true },
+  { id: "neste", tittel: "Neste utbytte",
+    forklaring: "Datoen du må eie aksjen før for å få neste utbytte (eks-dato). Bare datoer som er kunngjort, vises.",
+    verdi: a => a.exDato && a.exDato >= IDAG() ? -new Date(a.exDato).getTime() : null,
+    vis: (v, a) => dato(a.exDato), synkende: true, mangler: "har ikke kunngjort neste utbytte ennå" },
+  { id: "okning", tittel: "Størst økning", perioder: true,
+    forklaring: "Totalavkastning i perioden: kursendring pluss utbytte utbetalt i perioden.",
+    verdi: (a, p) => a.periode(p).total, vis: (v, a, p) => pst(v) + ` <span class="liten">(kurs ${pst(a.periode(p).kurs)})</span>`, synkende: true },
+  { id: "fall", tittel: "Størst fall", perioder: true,
+    forklaring: "Totalavkastning i perioden, de dårligste øverst. Kursendring pluss utbytte utbetalt i perioden.",
+    verdi: (a, p) => a.periode(p).total, vis: (v, a, p) => pst(v) + ` <span class="liten">(kurs ${pst(a.periode(p).kurs)})</span>`, synkende: false },
+  { id: "topp", tittel: "Lengst fra toppen siste 52 uker",
+    forklaring: "Hvor mye lavere dagens kurs er enn den høyeste kursen de siste 52 ukene.",
+    verdi: a => a.fraTopp, vis: v => pst(v), synkende: false },
+  { id: "bunn", tittel: "Nærmest bunnen siste 52 uker",
+    forklaring: "Hvor dagens kurs ligger mellom laveste (0 %) og høyeste (100 %) kurs de siste 52 ukene. Kan være et godt kjøpstidspunkt for et selskap du allerede liker.",
+    verdi: a => a.iSpenn, vis: v => nf(v, 0) + " % opp fra bunnen", synkende: false },
+  { id: "pe", tittel: "Lavest P/E",
+    forklaring: "Pris delt på fortjeneste per aksje. Lav P/E betyr at aksjen er billig i forhold til hva selskapet tjener. Bare selskaper med overskudd er med.",
+    verdi: a => a.pe > 0 ? a.pe : null, vis: v => nf(v, 1), synkende: false },
+];
+
+// ---------- Visninger ----------
+function visSide(id) {
+  ["oversikt", "detalj", "sporsmal"].forEach(x => document.getElementById(x).style.display = x === id ? "block" : "none");
+  document.querySelectorAll("#faner button").forEach(b => b.classList.toggle("valgt", b.dataset.side === id));
+  document.getElementById("faner").style.display = id === "detalj" ? "none" : "flex";
+}
+const lenke = a => `#aksje/${encodeURIComponent(a.kode)}`;
+
+let sortering = { kol: "navn", synk: false };
+function visOversikt() {
+  visSide("oversikt");
+  const liste = document.getElementById("liste");
+  liste.innerHTML = "";
+  AKSJER.forEach(a => {
+    const e = dagensEndring(a);
+    const b = document.createElement("a");
+    b.className = "rad"; b.href = lenke(a);
+    b.innerHTML = `<span class="navn">${a.navn}</span><span class="kurs">${nf(a.kurs)}</span>
+      <span class="liten">${a.kode.replace(".OL", "")}</span><span class="endr ${klasse(e)}">${pil(e)}${pst(e)}</span>`;
+    if (a.kurser.length > 2) minikurve(el("svg", {}, b), a.kurser, "var(--serie)");
+    liste.appendChild(b);
+  });
+  tegnTabell();
+}
+const KOLONNER = [
+  ["navn", "Selskap", a => a.navn, a => `<a href="${lenke(a)}">${a.navn}</a>`],
+  ["kurs", "Kurs", a => a.kurs, a => nf(a.kurs)],
+  ["idag", "I dag", a => dagensEndring(a), a => `<span class="${klasse(dagensEndring(a))}">${pst(dagensEndring(a))}</span>`],
+  ["aar", "12 mnd*", a => a.periode(365).total, a => `<span class="${klasse(a.periode(365).total)}">${pst(a.periode(365).total)}</span>`],
+  ["direkte", "Dir.avk.", a => a.direkteNaa, a => nf(a.direkteNaa, 1) + " %"],
+  ["vekst", "Utb.vekst 5 år", a => a.utbVekst, a => pst(a.utbVekst)],
+  ["pe", "P/E", a => a.pe, a => nf(a.pe, 1)],
+];
+function tegnTabell() {
+  const k = KOLONNER.find(x => x[0] === sortering.kol);
+  const rader = AKSJER.slice().sort((x, y) => {
+    const a = k[2](x), b = k[2](y);
+    if (a == null) return 1; if (b == null) return -1;
+    const r = typeof a === "string" ? a.localeCompare(b, "nb") : a - b;
+    return sortering.synk ? -r : r;
+  });
+  document.getElementById("tabell").innerHTML =
+    `<table><tr>${KOLONNER.map(([id, t]) => `<th><button class="sorter" data-kol="${id}">${t}${id === sortering.kol ? (sortering.synk ? " ▼" : " ▲") : ""}</button></th>`).join("")}</tr>
+    ${rader.map(a => `<tr>${KOLONNER.map(c => `<td>${c[3](a)}</td>`).join("")}</tr>`).join("")}</table>`;
+  document.querySelectorAll(".sorter").forEach(b => b.onclick = () => {
+    sortering = { kol: b.dataset.kol, synk: sortering.kol === b.dataset.kol ? !sortering.synk : b.dataset.kol !== "navn" };
+    tegnTabell();
+  });
+}
+
+function visSporsmal(id, periodeDager) {
+  visSide("sporsmal");
+  const s = SPORSMAL.find(x => x.id === id) || SPORSMAL[0];
+  const p = periodeDager || 365;
+  const svar = AKSJER.map(a => ({ a, v: s.verdi(a, p) })).filter(x => x.v != null)
+    .sort((x, y) => s.synkende ? y.v - x.v : x.v - y.v).slice(0, 10);
+  const mangler = AKSJER.length - AKSJER.filter(a => s.verdi(a, p) != null).length;
+  document.getElementById("sporsmal").innerHTML = `
+    <div class="knapper">${SPORSMAL.map(x => `<a class="chip ${x.id === s.id ? "valgt" : ""}" href="#sporsmal/${x.id}">${x.tittel}</a>`).join("")}</div>
+    <div class="boks">
+      <h2>${s.tittel}</h2>
+      <p class="liten" style="margin-top:-4px">${s.forklaring}</p>
+      ${s.perioder ? `<div class="knapper">${PERIODER.map(([t, d]) => `<a class="chip ${d === p ? "valgt" : ""}" href="#sporsmal/${s.id}/${d}">${t}</a>`).join("")}</div>` : ""}
+      ${svar.length ? `<table class="svar"><tr><th>#</th><th>Selskap</th><th>Svar</th></tr>
+        ${svar.map((x, i) => `<tr><td>${i + 1}</td><td><a href="${lenke(x.a)}">${x.a.navn}</a></td><td>${s.vis(x.v, x.a, p)}</td></tr>`).join("")}</table>`
+        : `<p>Ingen av aksjene dine har data for dette ennå.</p>`}
+      ${mangler ? `<p class="liten">${mangler} ${mangler === 1 ? "aksje" : "aksjer"} ${s.mangler || "mangler data for dette spørsmålet"} og er ikke med.</p>` : ""}
+    </div>
+    <p class="liten">Spørsmålene gjelder aksjene på din liste. Svarene er et utgangspunkt for egen vurdering, ikke kjøpsråd.</p>`;
+}
+
+function visDetalj(kode) {
+  const a = AKSJER.find(x => x.kode === kode);
+  if (!a) return visOversikt();
+  visSide("detalj");
+  const s = document.getElementById("detalj");
+  const e = dagensEndring(a), tr = trend(a), k = a.kurser;
+  const iAar = IDAG().slice(0, 4) + "-01-01";
+  const perioder = [["1 uke", 7], ["1 måned", 30], ["3 måneder", 91], ["Hittil i år", 0, iAar], ["1 år", 365], ["3 år", 1095], ["5 år", 1825]];
+  const nesteEx = a.exDato ? (a.exDato >= IDAG() ? "Neste: " : "Siste: ") + dato(a.exDato) : "–";
+
+  s.innerHTML = `
+    <a class="tilbake" href="#">← Alle aksjer</a>
+    <div class="boks">
+      <div class="liten">${a.kode.replace(".OL", "")} · Oslo Børs${a.bransje ? " · " + a.bransje : ""}</div>
+      <h1 style="margin:4px 0">${a.navn}</h1>
+      <div><span class="stor">${nf(a.kurs)}</span> <span class="liten">${a.valuta}</span>
+        <span class="${klasse(e)}" style="font-weight:600;margin-left:8px">${pil(e)}${pst(e)} i dag</span></div>
+      <div style="margin-top:8px"><span class="trend ${tr.kl}">${tr.tekst}</span></div>
+      ${tr.hvorfor ? `<p class="liten" style="margin:6px 0 0">${tr.hvorfor}</p>` : ""}
+    </div>
+    <div class="boks nokkel">
+      <div><span>Kjøperkurs (bud)</span><b>${nf(a.kjop)}</b></div>
+      <div><span>Selgerkurs (tilbud)</span><b>${nf(a.salg)}</b></div>
+      <div><span>Forrige sluttkurs</span><b>${nf(a.forrige)}</b></div>
+      <div><span>Dagens høy / lav</span><b>${nf(a.dagHoy)} / ${nf(a.dagLav)}</b></div>
+      <div><span>Siste 52 uker høy / lav</span><b>${nf(a.aarHoy)} / ${nf(a.aarLav)}</b></div>
+      <div><span>Plass i 52-ukers spenn</span><b>${a.iSpenn == null ? "–" : nf(a.iSpenn, 0) + " % opp fra bunnen"}</b></div>
+      <div><span>Børsverdi</span><b>${stortTall(a.borsverdi)} ${a.borsverdi ? a.valuta : ""}</b></div>
+      <div><span>P/E (pris / fortjeneste)</span><b>${nf(a.pe, 1)}</b></div>
+      <div><span>P/B (pris / bokført verdi)</span><b>${nf(a.pb)}</b></div>
+    </div>
+    <div class="boks">
+      <h2>Utbytte</h2>
+      <div class="nokkel" style="margin-bottom:12px">
+        <div><span>Utbytte siste 12 mnd</span><b>${nf(a.utb12)} ${a.valuta}</b></div>
+        <div><span>Direkteavkastning nå</span><b>${nf(a.direkteNaa, 1)} %</b></div>
+        <div><span>Snitt direkteavk. ${a.snittAar} år</span><b>${a.direkteSnitt == null ? "–" : nf(a.direkteSnitt, 1) + " %"}</b></div>
+        <div><span>Utbyttevekst 5 år</span><b>${pst(a.utbVekst)}</b></div>
+        <div><span>Utbyttegrad</span><b>${a.utbyttegrad == null ? "–" : nf(a.utbyttegrad * 100, 0) + " %"}</b></div>
+        <div><span>Eks-dato utbytte</span><b>${nesteEx}</b></div>
+      </div>
+      <div class="graf" id="utbytte"></div>
+      <p class="liten" style="margin:6px 0 0">Utbytte per aksje per kalenderår. * = hittil i år.</p>
+    </div>
+    <div class="boks">
+      <h2>År for år</h2>
+      <div style="overflow-x:auto"><table>
+        <tr><th>År</th><th>Kurs</th><th>Endring</th><th>Utbytte</th><th>Dir.avk.</th><th>Total</th></tr>
+        ${a.aar.slice().reverse().map(r => r.slutt == null
+          ? `<tr><td>${r.aar}</td><td colspan="5" class="liten">Ikke på børs ennå</td></tr>`
+          : `<tr><td>${r.aar}${r.aar == IDAG().slice(0, 4) ? "*" : ""}</td><td>${nf(r.slutt)}</td>
+            <td class="${klasse(r.endring)}">${pst(r.endring)}${r.delvis ? "†" : ""}</td><td>${nf(r.utbytte)}</td>
+            <td>${nf(r.direkte, 1)} %</td><td class="${klasse(r.total)}">${pst(r.total)}${r.delvis ? "†" : ""}</td></tr>`).join("")}
+      </table></div>
+      <p class="liten" style="margin:6px 0 0">Kurs = sluttkurs ved årets slutt. Endring = kursendring det året. Dir.avk. = utbytte delt på kurs. Total = kursendring + utbytte det året. * = hittil i år.
+        ${a.aar.some(r => r.delvis) ? "† = regnet fra første handelsdag, fordi aksjen kom på børs det året." : ""}</p>
+    </div>
+    <div class="boks">
+      <h2>Kursutvikling</h2>
+      <div class="knapper" id="periode">
+        ${[["1M", 31], ["3M", 92], ["6M", 183], ["1 år", 366], ["3 år", 1096], ["5 år", 1830]].map(([t, d]) =>
+          `<button data-d="${d}" class="${d === 366 ? "valgt" : ""}">${t}</button>`).join("")}
+        <label class="liten" style="margin-left:6px"><input type="checkbox" id="snittValg" checked> Vis snitt</label>
+        <span class="forklaring" id="forkl">
+          <span><i style="background:var(--serie)"></i>Kurs</span>
+          <span><i style="background:var(--ma50)"></i>Snitt 50 dager</span>
+          <span><i style="background:var(--ma200)"></i>Snitt 200 dager</span>
+        </span>
+      </div>
+      <div class="graf" id="kursgraf"></div>
+      <table style="margin-top:12px"><tr><th>Periode</th><th>Kursendring</th></tr>
+        ${perioder.map(([t, d, fra]) => { const v = endringSiden(k, d, fra);
+          return `<tr><td>${t}</td><td class="${klasse(v)}">${pil(v)}${pst(v)}</td></tr>`; }).join("")}
+      </table>
+    </div>`;
+
+  let dager = 366, visSnitt = true;
+  const tegn = () => {
+    if (k.length > 2) kursgraf(document.getElementById("kursgraf"), a, dager, visSnitt);
+    document.getElementById("forkl").style.visibility = visSnitt ? "visible" : "hidden";
+  };
+  s.querySelectorAll("#periode button").forEach(b => b.onclick = () => {
+    s.querySelectorAll("#periode button").forEach(x => x.classList.remove("valgt"));
+    b.classList.add("valgt"); dager = +b.dataset.d; tegn();
+  });
+  document.getElementById("snittValg").onchange = ev => { visSnitt = ev.target.checked; tegn(); };
+  tegn();
+  utbyttegraf(document.getElementById("utbytte"), a);
+  window.scrollTo(0, 0);
+}
+
+// Adressen bestemmer hvilken side som vises: #, #aksje/KODE, #sporsmal/ID/DAGER
+function vis() {
+  if (!AKSJER.length) return;
+  const [side, id, p] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (side === "aksje") visDetalj(id);
+  else if (side === "sporsmal") visSporsmal(id, p ? +p : null);
+  else visOversikt();
+}
+
+async function last() {
+  try {
+    DATA = await (await fetch("data/kurser.json?t=" + Date.now())).json();
+    const hist = await Promise.all(DATA.aksjer.map(a => hentHistorikk(a.kode).catch(() => null)));
+    AKSJER = DATA.aksjer.map((a, i) => regnUt(a, hist[i]));
+    const t = new Date(DATA.oppdatert);
+    document.getElementById("oppdatert").textContent = "Data hentet " +
+      t.toLocaleString("nb-NO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) +
+      (DATA.feil.length ? " · Fant ikke: " + DATA.feil.join(", ") : "");
+    vis();
+  } catch (e) {
+    console.error(e);
+    document.getElementById("liste").innerHTML =
+      `<div class="melding">Fant ikke børsdata ennå. De hentes automatisk i løpet av noen minutter.</div>`;
+  }
+}
+window.addEventListener("hashchange", vis);
+let venteTid, bredde = innerWidth;  // tegn på nytt når skjermen endrer bredde (f.eks. når Folden åpnes)
+window.addEventListener("resize", () => {
+  if (innerWidth === bredde) return;
+  bredde = innerWidth; clearTimeout(venteTid); venteTid = setTimeout(vis, 300);
+});
+last();
+setInterval(() => { if (!location.hash) last(); }, 5 * 60 * 1000);  // se etter nye kurser hvert 5. minutt
+</script>
+</body>
+</html>
