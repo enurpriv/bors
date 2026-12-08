@@ -1,0 +1,15 @@
+# Aksjer som vises i børsoversikten (bare Oslo Børs).
+# Én aksje per linje: tickerkode + .OL. Alt etter # er bare en kommentar.
+# Legg til eller slett en linje og trykk «Commit changes». Siden er oppdatert etter 2–3 minutter.
+TEL.OL     # Telenor
+DNB.OL     # DNB Bank
+KOG.OL     # Kongsberg Gruppen
+KMAR.OL    # Kongsberg Maritime
+GJF.OL     # Gjensidige Forsikring
+VEI.OL     # Veidekke
+ATEA.OL    # Atea
+SOAG.OL    # SpareBank 1 Østfold Akershus
+NORCO.OL   # Norconsult
+NHY.OL     # Norsk Hydro
+EQNR.OL    # Equinor
+YAR.OL     # Yara International
