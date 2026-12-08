@@ -90,7 +90,25 @@
   table.svar td:nth-child(2), table.svar th:nth-child(2) { text-align: left; }
   table.svar td:first-child { width: 2em; color: var(--tekst2); }
   @media (max-width: 500px) { table { font-size: .88rem; } td, th { padding: 6px 3px; } }
-  #detalj, #sporsmal { display: none; }
+  #detalj, #sporsmal, #analyse { display: none; }
+  .forklaring i.fp { width: 12px; height: 12px; border-radius: 3px; }
+  .rangering { list-style: none; margin: 0; padding: 0; }
+  .rangering li a { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--linje);
+                    color: inherit; text-decoration: none; }
+  .rangering li:last-child a { border-bottom: none; }
+  .rangering li a:hover b { color: var(--serie); }
+  .rangering .plass { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--bg); border: 1px solid var(--linje);
+                      display: grid; place-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rangering li:first-child .plass { background: var(--serie); border-color: var(--serie); color: #fff; }
+  .rangering .innhold { flex: 1; min-width: 0; display: grid; gap: 5px; }
+  .rangering .topp { display: flex; justify-content: space-between; gap: 8px; }
+  .rangering .topp b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rangering .sum { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #analyseTabell td, #analyseTabell th { white-space: nowrap; }
+  .stolpe { display: flex; gap: 2px; height: 14px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .stolpe span { display: block; height: 100%; }
+  .stolpe span:first-child { border-radius: 4px 0 0 4px; }
+  .stolpe span:last-child { border-radius: 0 4px 4px 0; }
 </style>
 
 </head>
@@ -105,6 +123,7 @@
 
   <nav id="faner">
     <button data-side="oversikt" onclick="location.hash=''">Oversikt</button>
+    <button data-side="analyse" onclick="location.hash='analyse'">Analyse</button>
     <button data-side="sporsmal" onclick="location.hash='sporsmal'">Spørsmål</button>
   </nav>
 
@@ -119,6 +138,7 @@
   </section>
 
   <section id="detalj"></section>
+  <section id="analyse"></section>
   <section id="sporsmal"></section>
 </main>
 
@@ -398,7 +418,7 @@ const SPORSMAL = [
 
 // ---------- Visninger ----------
 function visSide(id) {
-  ["oversikt", "detalj", "sporsmal"].forEach(x => document.getElementById(x).style.display = x === id ? "block" : "none");
+  ["oversikt", "detalj", "sporsmal", "analyse"].forEach(x => document.getElementById(x).style.display = x === id ? "block" : "none");
   document.querySelectorAll("#faner button").forEach(b => b.classList.toggle("valgt", b.dataset.side === id));
   document.getElementById("faner").style.display = id === "detalj" ? "none" : "flex";
 }
@@ -558,12 +578,105 @@ function visDetalj(kode) {
   window.scrollTo(0, 0);
 }
 
-// Adressen bestemmer hvilken side som vises: #, #aksje/KODE, #sporsmal/ID/DAGER
+// ---------- Analyse: poeng for utbytte og kursendring ----------
+// Hvert selskap får 1 til x poeng per kriterium (x = antall selskaper). Best = x, dårligst = 1.
+const ANALYSE_DAGER = 183;  // kursendring siste 6 måneder
+function poeng(liste, verdi) {
+  // Sorter fra dårligst til best; mangler verdi teller som dårligst. Like verdier får like poeng.
+  const v = liste.map(a => ({ a, v: verdi(a) }));
+  v.sort((x, y) => (x.v ?? -Infinity) - (y.v ?? -Infinity));
+  const ut = new Map();
+  v.forEach((x, i) => ut.set(x.a.kode, i > 0 && x.v === v[i - 1].v ? ut.get(v[i - 1].a.kode) : i + 1));
+  return ut;
+}
+function analyse() {
+  const kurs6 = a => a.periode(ANALYSE_DAGER).kurs;
+  const pU = poeng(AKSJER, a => a.direkteNaa), pK = poeng(AKSJER, kurs6);
+  return AKSJER.map(a => ({ a, dir: a.direkteNaa, kurs: kurs6(a), pu: pU.get(a.kode), pk: pK.get(a.kode),
+      sum: pU.get(a.kode) + pK.get(a.kode) }))
+    .sort((x, y) => y.sum - x.sum || y.dir - x.dir);  // uavgjort: høyest utbytte først
+}
+
+let analyseSort = { kol: "plass", synk: false };
+function visAnalyse() {
+  visSide("analyse");
+  const rader = analyse(), x = AKSJER.length, maks = 2 * x;
+  rader.forEach((r, i) => r.plass = i + 1);
+  const s = document.getElementById("analyse");
+  s.innerHTML = `
+    <div class="boks">
+      <h2>Rangering av aksjene dine</h2>
+      <p class="liten" style="margin-top:-4px">Hvert selskap får poeng fra 1 (dårligst) til ${x} (best) på to kriterier, og poengene legges sammen.
+        Ved likt antall poeng kommer høyest utbytte først.</p>
+      <div class="forklaring" style="margin:0 0 12px;justify-content:flex-start">
+        <span><i class="fp" style="background:var(--serie)"></i><b>Utbytte</b>: utbetalt siste 12 måneder i % av dagens kurs</span>
+        <span><i class="fp" style="background:var(--ma50)"></i><b>Kurs</b>: endring i % siste 6 måneder</span>
+      </div>
+      <ol class="rangering">
+        ${rader.map(r => `
+        <li>
+          <a href="${lenke(r.a)}">
+            <span class="plass">${r.plass}</span>
+            <span class="innhold">
+              <span class="topp"><b>${r.a.navn}</b><span class="sum">${r.sum} <span class="liten">av ${maks}</span></span></span>
+              <span class="stolpe" role="img" aria-label="Utbytte ${r.pu} poeng, kurs ${r.pk} poeng">
+                <span style="width:${r.pu / maks * 100}%;background:var(--serie)" title="Utbytte: ${r.pu} poeng"></span><span
+                  style="width:${r.pk / maks * 100}%;background:var(--ma50)" title="Kurs: ${r.pk} poeng"></span>
+              </span>
+              <span class="liten">Utbytte ${nf(r.dir, 1)} % · ${r.pu} p &nbsp;|&nbsp;
+                Kurs 6 mnd <span class="${klasse(r.kurs)}">${pst(r.kurs)}</span> · ${r.pk} p</span>
+            </span>
+          </a>
+        </li>`).join("")}
+      </ol>
+    </div>
+    <div class="boks">
+      <h2>Alle tallene</h2>
+      <div id="analyseTabell" style="overflow-x:auto"></div>
+      <p class="liten" style="margin:6px 0 0">Trykk på en kolonne for å sortere. p = poeng. På mobil kan tabellen skyves sidelengs.</p>
+    </div>
+    <p class="liten">Rangeringen er et utgangspunkt for egen vurdering, ikke kjøpsråd. De to kriteriene trekker ofte hver sin vei:
+      når kursen faller, blir utbyttet høyere i prosent.</p>`;
+
+  const KOL = [
+    ["plass", "#", r => r.plass, r => r.plass],
+    ["navn", "Selskap", r => r.a.navn, r => `<a href="${lenke(r.a)}">${r.a.navn}</a>`],
+    ["utb", "Utbytte 12 mnd", r => r.a.utb12, r => nf(r.a.utb12) + " kr"],
+    ["dir", "Utbytte %", r => r.dir, r => nf(r.dir, 1) + " %"],
+    ["pu", "p", r => r.pu, r => r.pu],
+    ["fra", "Kurs 6 mnd siden", r => r.kurs == null ? null : r.a.kurs / (1 + r.kurs / 100), r => r.kurs == null ? "–" : nf(r.a.kurs / (1 + r.kurs / 100))],
+    ["naa", "Kurs nå", r => r.a.kurs, r => nf(r.a.kurs)],
+    ["kurs", "Endring", r => r.kurs, r => `<span class="${klasse(r.kurs)}">${pst(r.kurs)}</span>`],
+    ["pk", "p", r => r.pk, r => r.pk],
+    ["sum", "Sum", r => r.sum, r => `<b>${r.sum}</b>`],
+  ];
+  const tegn = () => {
+    const k = KOL.find(c => c[0] === analyseSort.kol);
+    const sortert = rader.slice().sort((x, y) => {
+      const a = k[2](x), b = k[2](y);
+      if (a == null) return 1; if (b == null) return -1;
+      const r = typeof a === "string" ? a.localeCompare(b, "nb") : a - b;
+      return analyseSort.synk ? -r : r;
+    });
+    document.getElementById("analyseTabell").innerHTML = `<table class="svar">
+      <tr>${KOL.map(([id, t]) => `<th><button class="sorter" data-kol="${id}">${t}${id === analyseSort.kol ? (analyseSort.synk ? " ▼" : " ▲") : ""}</button></th>`).join("")}</tr>
+      ${sortert.map(r => `<tr>${KOL.map(c => `<td>${c[3](r)}</td>`).join("")}</tr>`).join("")}</table>`;
+    document.querySelectorAll("#analyseTabell .sorter").forEach(b => b.onclick = () => {
+      const kol = b.dataset.kol;
+      analyseSort = { kol, synk: analyseSort.kol === kol ? !analyseSort.synk : !["plass", "navn"].includes(kol) };
+      tegn();
+    });
+  };
+  tegn();
+}
+
+// Adressen bestemmer hvilken side som vises: #, #aksje/KODE, #analyse, #sporsmal/ID/DAGER
 function vis() {
   if (!AKSJER.length) return;
   const [side, id, p] = decodeURIComponent(location.hash.slice(1)).split("/");
   if (side === "aksje") visDetalj(id);
   else if (side === "sporsmal") visSporsmal(id, p ? +p : null);
+  else if (side === "analyse") visAnalyse();
   else visOversikt();
 }
 
