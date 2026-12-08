@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Børsoversikt</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#165e48">
 <style>
   :root {
     --bg: #f4f5f7; --kort: #ffffff; --tekst: #191919; --tekst2: #666666; --linje: #e3e5e8;
@@ -703,6 +707,7 @@ window.addEventListener("resize", () => {
   bredde = innerWidth; clearTimeout(venteTid); venteTid = setTimeout(vis, 300);
 });
 last();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});  // gjør siden installerbar
 setInterval(() => { if (!location.hash) last(); }, 5 * 60 * 1000);  // se etter nye kurser hvert 5. minutt
 </script>
 </body>
