@@ -16,7 +16,13 @@ Viser fakta om aksjene på listen i `aksjer.txt` (bare Oslo Børs), uten antall 
 3. Nettsiden `index.html` leser filene i `data/` og regner ut resten.
 
 ## Endre listen
-Rediger `aksjer.txt` på GitHub (lenken «Endre listen» på siden), og trykk «Commit changes».
+Rediger `aksjer.txt` her på GitHub og trykk «Commit changes». Siden er oppdatert etter 2–3 minutter.
+(Lenken «Endre listen» er fjernet fra selve siden, fordi programmet ikke skal vise GitHub.)
+
+## Hjelp og versjon
+Den gule «?»-knappen øverst til høyre åpner hjelpen, med faner for alle funksjonene og hvordan tallene regnes ut.
+Nederst i hjelpen står «Et Enur-program · versjon X.Y · Kurser hentet …». Versjonen står i konstanten `VERSJON` i `index.html`
+og økes ved hver endring som legges ut.
 
 ## Filer
 | Fil | Hva den er |
@@ -28,6 +34,9 @@ Rediger `aksjer.txt` på GitHub (lenken «Endre listen» på siden), og trykk «
 | `data/` | Hentede data (lages automatisk, ikke rediger) |
 
 ## Status
+**Versjon 1.0** (25.12.2026): standardpakken med versjonsnummer, «?»-hjelp med signatur og ingen spor av GitHub i programmet.
+Installerbar som app. **Deles ikke** på Cloudflare (Runes valg 25.12.2026).
+
 Fase 1: egen liste. Planlagt: fase 2 (spørsmål for hele Oslo Børs) og fase 3 (legg til/fjern med knapper på siden).
 
 Del av Runes programsamling – se startsiden https://enurpriv.github.io
