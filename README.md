@@ -38,6 +38,8 @@ og økes ved hver endring som legges ut.
 | `data/` | Hentede data (lages automatisk, ikke rediger) |
 
 ## Status
+**Versjon 2.1** (25.12.2026): lenken «← Alle programmer» er fjernet fra siden.
+
 **Versjon 2.0** (25.12.2026): egen liste i nettleseren (legg til, fjern med bekreftelse og Angre, kopier listen til andre enheter),
 kurser for hele Oslo Børs, og standardpakken: versjonsnummer, «?»-hjelp med signatur og ingen spor av GitHub i programmet.
 Installerbar som app. **Deles ikke** på Cloudflare (Runes valg 25.12.2026).
