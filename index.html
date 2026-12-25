@@ -25,7 +25,47 @@
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          background: var(--bg); color: var(--tekst); }
   main { max-width: 1100px; margin: 0 auto; padding: 16px; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 12px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+  .hjelpknapp { margin-left: auto; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #f2b632; color: #2a2118;
+                font: 700 26px/1 system-ui, sans-serif; cursor: pointer; box-shadow: inset -3px -4px 6px rgba(0,0,0,.2), 0 3px 6px rgba(0,0,0,.25); }
+  dialog#hjelp, dialog.vindu { border: 0; border-radius: 18px; padding: 0; max-width: min(94vw, 600px); width: 100%; background: var(--kort); color: var(--tekst);
+                 box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  dialog#hjelp::backdrop, dialog.vindu::backdrop { background: rgba(10,15,20,.6); }
+  .dh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 0; }
+  .dh h2 { font-size: 1.4rem; margin: 0; }
+  .x { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--linje); background: transparent; color: var(--tekst); font-size: 1.2rem; cursor: pointer; flex: none; }
+  .hfaner { display: flex; gap: 6px; padding: 12px 18px 0; overflow-x: auto; }
+  .hfaner button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linje); background: transparent; color: var(--tekst); font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
+  .hfaner button[aria-selected=true] { background: var(--serie); border-color: var(--serie); color: #fff; }
+  .tp { padding: 6px 18px 18px; max-height: min(62vh, 560px); overflow-y: auto; }
+  .tp h3 { font-size: 1.02rem; margin: 16px 0 4px; }
+  .tp p, .tp li { margin: 0 0 8px; }
+  .tp ul { padding-left: 20px; margin: 0 0 8px; }
+  .sig { margin: 0; padding: 10px 18px 16px; border-top: 1px solid var(--linje); text-align: right; font-weight: 600; font-size: .9rem; color: var(--tekst2); }
+  dialog.vindu { max-width: min(94vw, 480px); }
+  .vinne { padding: 8px 18px 18px; }
+  .vinne p { margin: 6px 0 12px; }
+  .vknapper { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+  .vknapper button, .verktoy button { min-height: 44px; padding: 0 18px; font-weight: 600; }
+  .knapp.fare { background: var(--ned); border-color: var(--ned); }
+  .felt { width: 100%; font: inherit; font-size: 1.1rem; padding: 12px; border: 1px solid var(--linje); border-radius: 10px;
+          background: var(--bg); color: var(--tekst); }
+  #treff { margin-top: 10px; max-height: 50vh; overflow-y: auto; }
+  .treff { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--linje); }
+  .treff .n { flex: 1; min-width: 0; }
+  .treff .n b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .treff .knapp { flex: none; min-height: 40px; }
+  .verktoy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .kortboks { position: relative; }
+  .kortboks .rad { padding-right: 44px; height: 100%; }
+  .fjern { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--linje);
+           background: var(--kort); color: var(--tekst2); font-size: .9rem; line-height: 1; padding: 0; }
+  .fjern:hover { color: var(--ned); border-color: var(--ned); }
+  #beskjed { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10; display: none; align-items: center; gap: 14px;
+             background: #1e2a36; color: #fff; border-radius: 12px; padding: 10px 12px 10px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35);
+             width: max-content; max-width: calc(100vw - 24px); }
+  #beskjed button { background: none; border: 1px solid #fff6; color: #ffd76a; border-radius: 999px; padding: 6px 14px; font-weight: 700; min-height: 38px; }
+  .lenkefelt { font-size: .9rem; }
   h1 { font-size: 1.5rem; margin: 0; }
   .liten { color: var(--tekst2); font-size: .85rem; }
   a { color: var(--serie); }
@@ -122,7 +162,7 @@
   <header>
     <h1>Børsoversikt</h1>
     <span class="liten" id="oppdatert">Laster …</span>
-    <a class="liten" href="https://github.com/enurpriv/bors/edit/main/aksjer.txt" target="_blank">Endre listen</a>
+    <button class="hjelpknapp" id="hjelpKnapp" aria-label="Hjelp og informasjon" title="Hjelp og informasjon">?</button>
   </header>
 
   <nav id="faner">
@@ -132,6 +172,11 @@
   </nav>
 
   <section id="oversikt">
+    <div class="verktoy">
+      <button class="knapp" id="leggTilKnapp">＋ Legg til selskap</button>
+      <button class="knapp lys" id="kopierKnapp">Kopier listen min</button>
+      <span class="liten" id="antall"></span>
+    </div>
     <div id="liste"></div>
     <div class="boks" style="margin-top:12px">
       <h2>Sammenligning</h2>
@@ -146,7 +191,150 @@
   <section id="sporsmal"></section>
 </main>
 
+<dialog id="leggTil" class="vindu" aria-labelledby="ltTittel">
+  <div class="dh"><h2 id="ltTittel">Legg til selskap</h2><button class="x" data-lukk aria-label="Lukk">✕</button></div>
+  <div class="vinne">
+    <p>Skriv børskoden, for eksempel <b>TEL</b>, eller en del av navnet.</p>
+    <input class="felt" id="sokFelt" type="search" autocomplete="off" autocapitalize="characters" placeholder="Børskode eller navn" aria-label="Børskode eller navn">
+    <div id="treff"></div>
+  </div>
+</dialog>
+
+<dialog id="bekreft" class="vindu" aria-labelledby="bkTittel">
+  <div class="dh"><h2 id="bkTittel"></h2></div>
+  <div class="vinne">
+    <p id="bkTekst"></p>
+    <div class="vknapper"><button class="knapp lys" id="bkNei">Avbryt</button><button class="knapp" id="bkJa"></button></div>
+  </div>
+</dialog>
+
+<dialog id="kopier" class="vindu" aria-labelledby="kpTittel">
+  <div class="dh"><h2 id="kpTittel">Kopier listen min</h2><button class="x" data-lukk aria-label="Lukk">✕</button></div>
+  <div class="vinne">
+    <p>Lenken under inneholder bare børskodene i listen din. Send den til deg selv på e-post eller SMS, og åpne den på den andre enheten. Der blir du spurt om du vil bruke listen.</p>
+    <input class="felt lenkefelt" id="lenkeFelt" readonly aria-label="Lenke til listen din">
+    <div class="vknapper"><button class="knapp lys" id="delKnapp" hidden>Del …</button><button class="knapp" id="kopierLenke">Kopier lenken</button></div>
+  </div>
+</dialog>
+
+<div id="beskjed" role="status"><span id="beskjedTekst"></span><button id="angre" hidden>Angre</button></div>
+
+<dialog id="hjelp" aria-labelledby="hjelpTittel">
+  <div class="dh"><h2 id="hjelpTittel">Om Børsoversikt</h2><button class="x" id="hjelpLukk" aria-label="Lukk">✕</button></div>
+  <div class="hfaner" role="tablist">
+    <button role="tab" data-t="start" aria-selected="true">Kom i gang</button>
+    <button role="tab" data-t="liste">Din liste</button>
+    <button role="tab" data-t="oversikt">Oversikt</button>
+    <button role="tab" data-t="aksje">Hver aksje</button>
+    <button role="tab" data-t="analyse">Analyse</button>
+    <button role="tab" data-t="sporsmal">Spørsmål</button>
+    <button role="tab" data-t="tall">Slik regnes tallene</button>
+    <button role="tab" data-t="tips">Tips og begrensninger</button>
+  </div>
+  <div class="tp" data-p="start">
+    <h3>Hva programmet gjør</h3>
+    <p>Børsoversikt viser fakta om aksjene du selv følger på Oslo Børs: kurs, kjøps- og salgskurs, kursutvikling, utbytte og nøkkeltall. Det rangerer også aksjene, slik at du lettere kan vurdere hvor neste kjøp skal gå.</p>
+    <p>Du velger selv hvilke selskaper som er med. Se fanen «Din liste».</p>
+    <h3>De tre fanene</h3>
+    <ul>
+      <li><b>Oversikt:</b> alle aksjene på én side, med kort og en tabell du kan sortere.</li>
+      <li><b>Analyse:</b> aksjene rangert etter utbytte og kursendring.</li>
+      <li><b>Spørsmål:</b> faste spørsmål som rangerer aksjene, for eksempel hvem som har mest stabilt utbytte.</li>
+    </ul>
+    <p>Trykk på et selskap hvor som helst for å se alle detaljene om det.</p>
+    <h3>Når tallene oppdateres</h3>
+    <p>Kurser og nøkkeltall for alle aksjene på børsen hentes omtrent hvert 20. minutt mens børsen er åpen. Kurshistorikk og utbytte hentes én gang i døgnet etter stengetid. Øverst på siden og nederst i dette vinduet står det når tallene sist ble hentet. Siden ser selv etter nye tall hvert 5. minutt mens den er åpen på Oversikt.</p>
+  </div>
+  <div class="tp" data-p="liste" hidden>
+    <h3>Legg til et selskap</h3>
+    <p>Trykk «＋ Legg til selskap» og skriv børskoden, for eksempel TEL, eller en del av navnet. Programmet viser selskapene som passer, med navn og kurs. Trykk «Legg til» ved det riktige. Alle aksjer på Oslo Børs og Euronext Expand Oslo kan legges til.</p>
+    <h3>Fjern et selskap</h3>
+    <p>Trykk på ✕ på kortet, eller «Fjern fra listen» på siden for selskapet. Du får først spørsmål om du er sikker. Etterpå står det «Angre» nederst på skjermen i noen sekunder, så et feiltrykk kan rettes med ett trykk.</p>
+    <h3>Hvor listen lagres</h3>
+    <p>Listen lagres bare i nettleseren på denne enheten. Ingen andre kan se den eller endre den. Første gang du åpner programmet på en ny enhet, får du startlisten med 12 selskaper.</p>
+    <h3>Samme liste på flere enheter</h3>
+    <p>Trykk «Kopier listen min». Du får en lenke som bare inneholder børskodene. Send den til deg selv på e-post eller SMS, og åpne den på den andre enheten. Der blir du spurt om du vil bruke listen, og den erstatter listen som er der fra før. Gjør det på nytt når du har endret listen.</p>
+  </div>
+  <div class="tp" data-p="oversikt" hidden>
+    <h3>Kortene</h3>
+    <p>Hvert kort viser selskapets navn, kode, siste kurs, endring i dag og en liten kurve for de siste 3 månedene. Grønt med ▲ betyr opp, rødt med ▼ betyr ned.</p>
+    <h3>Sammenligningstabellen</h3>
+    <p>Under kortene står alle aksjene i en tabell: kurs, endring i dag, totalavkastning siste 12 måneder, direkteavkastning, utbyttevekst over 5 år og P/E. Trykk på en kolonneoverskrift for å sortere, og trykk igjen for å snu rekkefølgen.</p>
+  </div>
+  <div class="tp" data-p="aksje" hidden>
+    <h3>Øverst</h3>
+    <p>Kurs, endring i dag og en trendvurdering: stigende, fallende eller blandet, med en setning om hvorfor.</p>
+    <h3>Nøkkeltall</h3>
+    <p>Kjøperkurs (bud) er det høyeste noen vil betale nå. Selgerkurs (tilbud) er det laveste noen vil selge for. Forskjellen mellom dem er en del av kostnaden ved å handle. I tillegg vises dagens høyeste og laveste kurs, høyeste og laveste kurs siste 52 uker, børsverdi, P/E og P/B.</p>
+    <h3>Utbytte</h3>
+    <p>Utbytte siste 12 måneder, direkteavkastning nå, snitt for de siste årene, utbyttevekst, utbyttegrad og eks-dato, og en stolpegraf med utbytte per år.</p>
+    <h3>År for år</h3>
+    <p>En tabell for i år og 5 år bakover med sluttkurs, kursendring, utbytte, direkteavkastning og totalavkastning for hvert år.</p>
+    <h3>Kursutvikling</h3>
+    <p>En graf der du velger periode (1 måned til 5 år). Den blå linjen er kursen. Den oransje og den lilla er snittet for de siste 50 og 200 dagene, som viser trenden. Hold fingeren eller musen over grafen for å se kursen en bestemt dag. Under grafen står endringen over ulike perioder.</p>
+  </div>
+  <div class="tp" data-p="analyse" hidden>
+    <h3>Slik virker rangeringen</h3>
+    <p>Hvert selskap får poeng på to kriterier. Det beste får like mange poeng som det er selskaper på listen, og det dårligste får 1 poeng.</p>
+    <ul>
+      <li><b>Utbytte (blå):</b> utbytte utbetalt de siste 12 månedene, delt på dagens kurs.</li>
+      <li><b>Kurs (oransje):</b> endring i kursen de siste 6 månedene.</li>
+    </ul>
+    <p>Poengene legges sammen, og listen sorteres med best øverst. Ved likt antall poeng kommer høyest utbytte først. Stolpen viser hvor mange poeng som kom fra hvert kriterium.</p>
+    <h3>Alle tallene</h3>
+    <p>Tabellen under viser tallene bak poengene, også kurs for 6 måneder siden. Den kan sorteres på hver kolonne. På mobil kan den skyves sidelengs.</p>
+    <h3>Verdt å vite</h3>
+    <p>De to kriteriene trekker ofte hver sin vei. Når kursen faller, blir utbyttet høyere i prosent. Rangeringen viser en balanse mellom de to, ikke en fasit.</p>
+  </div>
+  <div class="tp" data-p="sporsmal" hidden>
+    <h3>Faste spørsmål</h3>
+    <p>Velg et spørsmål øverst. Svaret er en rangert liste med de 10 beste, og under spørsmålet står det hvordan svaret regnes ut. Aksjer som mangler tall for et spørsmål, er ikke med, og det står hvor mange det gjelder.</p>
+    <ul>
+      <li><b>Høyest direkteavkastning nå</b> og <b>snittavkastning siste 5 år</b></li>
+      <li><b>Størst utbyttevekst</b> og <b>mest stabile utbyttebetalere</b></li>
+      <li><b>Utbyttegrad:</b> over 100 % markeres som faresignal</li>
+      <li><b>Neste utbytte:</b> bare datoer som er kunngjort</li>
+      <li><b>Størst økning</b> og <b>størst fall:</b> velg periode fra 1 måned til 5 år</li>
+      <li><b>Lengst fra toppen</b> og <b>nærmest bunnen</b> siste 52 uker</li>
+      <li><b>Lavest P/E:</b> bare selskaper med overskudd</li>
+    </ul>
+  </div>
+  <div class="tp" data-p="tall" hidden>
+    <ul>
+      <li><b>Direkteavkastning:</b> utbytte per aksje delt på kursen, i prosent.</li>
+      <li><b>Totalavkastning:</b> kursendring pluss utbytte utbetalt i perioden. Viser hva aksjen faktisk ga.</li>
+      <li><b>Snittavkastning:</b> snittet av direkteavkastningen for hvert av de siste hele årene.</li>
+      <li><b>Utbyttevekst:</b> utbytte i fjor sammenlignet med for 5 år siden.</li>
+      <li><b>Stabilitet:</b> hvor mange av de 5 siste hele årene det er betalt utbytte, og hvor mange ganger det har økt fra året før.</li>
+      <li><b>Utbyttegrad:</b> hvor stor del av overskuddet som deles ut. Over 100 % betyr at selskapet deler ut mer enn det tjener.</li>
+      <li><b>Eks-dato:</b> du må eie aksjen før denne datoen for å få neste utbytte.</li>
+      <li><b>P/E:</b> kurs delt på fortjeneste per aksje. Lav P/E betyr billig i forhold til inntjeningen.</li>
+      <li><b>P/B:</b> kurs delt på bokført verdi per aksje.</li>
+      <li><b>Trend:</b> stigende når kursen ligger over 50-dagerssnittet og det ligger over 200-dagerssnittet, fallende når det er motsatt, ellers blandet.</li>
+      <li><b>Plass i 52-ukers spenn:</b> 0 % er laveste kurs siste 52 uker, 100 % er høyeste.</li>
+    </ul>
+  </div>
+  <div class="tp" data-p="tips" hidden>
+    <h3>Tips</h3>
+    <ul>
+      <li>Programmet kan installeres som app: velg «Installer» eller «Legg til på startskjermen» i nettleserens meny.</li>
+      <li>Kjøps- og salgskursen kan være opptil 40 minutter gammel. Den gir et godt bilde av forskjellen, men sjekk alltid kursen hos megleren før du legger inn en ordre.</li>
+      <li>Ved små kjøp betyr kurtasjen mye. Ett kjøp koster mindre enn flere små.</li>
+    </ul>
+    <h3>Begrensninger</h3>
+    <ul>
+      <li>Tallene kommer gratis fra Yahoo Finance og er ca. 15–20 minutter forsinket. Av og til mangler et tall, for eksempel eks-dato eller utbyttegrad. Da står feltet tomt.</li>
+      <li>Selskaper som er nylig børsnotert, har mindre historikk, og noen tall kan ikke regnes ut.</li>
+      <li>Sletter du nettleserdata for siden, er listen din borte, og du får startlisten tilbake. Ta vare på lenken fra «Kopier listen min» hvis du vil være sikker.</li>
+      <li>Aksjer på Euronext Growth Oslo er ikke med.</li>
+      <li>Rangeringer og spørsmål er et utgangspunkt for egen vurdering, ikke kjøpsråd.</li>
+    </ul>
+  </div>
+  <p class="sig" id="signatur">Et Enur-program · versjon 2.0</p>
+</dialog>
+
 <script>
+const VERSJON = "2.0";  // økes ved hver endring som legges ut
 // ---------- Hjelpere ----------
 const nf = (x, d = 2) => x == null ? "–" : x.toLocaleString("nb-NO", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pst = x => x == null ? "–" : (x > 0 ? "+" : "") + nf(x, 1) + " %";
@@ -433,14 +621,28 @@ function visOversikt() {
   visSide("oversikt");
   const liste = document.getElementById("liste");
   liste.innerHTML = "";
+  document.getElementById("antall").textContent = AKSJER.length === 1 ? "1 selskap" : AKSJER.length + " selskaper";
+  if (!AKSJER.length) {
+    liste.innerHTML = `<div class="melding">Listen din er tom. Trykk «＋ Legg til selskap» for å legge til et selskap.</div>`;
+    document.getElementById("tabell").parentElement.style.display = "none";
+    return;
+  }
+  document.getElementById("tabell").parentElement.style.display = "";
   AKSJER.forEach(a => {
     const e = dagensEndring(a);
+    const boks = document.createElement("div");
+    boks.className = "kortboks";
     const b = document.createElement("a");
     b.className = "rad"; b.href = lenke(a);
     b.innerHTML = `<span class="navn">${a.navn}</span><span class="kurs">${nf(a.kurs)}</span>
-      <span class="liten">${a.kode.replace(".OL", "")}</span><span class="endr ${klasse(e)}">${pil(e)}${pst(e)}</span>`;
+      <span class="liten">${kort(a.kode)}</span><span class="endr ${klasse(e)}">${pil(e)}${pst(e)}</span>`;
     if (a.kurser.length > 2) minikurve(el("svg", {}, b), a.kurser, "var(--serie)");
-    liste.appendChild(b);
+    const x = document.createElement("button");
+    x.className = "fjern"; x.textContent = "✕";
+    x.title = x.ariaLabel = `Fjern ${a.navn} fra listen`;
+    x.onclick = () => fjern(a.kode);
+    boks.append(b, x);
+    liste.appendChild(boks);
   });
   tegnTabell();
 }
@@ -502,7 +704,10 @@ function visDetalj(kode) {
   const nesteEx = a.exDato ? (a.exDato >= IDAG() ? "Neste: " : "Siste: ") + dato(a.exDato) : "–";
 
   s.innerHTML = `
-    <a class="tilbake" href="#">← Alle aksjer</a>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <a class="tilbake" href="#">← Alle aksjer</a>
+      <button class="knapp lys" id="fjernHer" style="min-height:40px">Fjern fra listen</button>
+    </div>
     <div class="boks">
       <div class="liten">${a.kode.replace(".OL", "")} · Oslo Børs${a.bransje ? " · " + a.bransje : ""}</div>
       <h1 style="margin:4px 0">${a.navn}</h1>
@@ -567,6 +772,7 @@ function visDetalj(kode) {
       </table>
     </div>`;
 
+  document.getElementById("fjernHer").onclick = () => fjern(a.kode);
   let dager = 366, visSnitt = true;
   const tegn = () => {
     if (k.length > 2) kursgraf(document.getElementById("kursgraf"), a, dager, visSnitt);
@@ -676,23 +882,148 @@ function visAnalyse() {
 
 // Adressen bestemmer hvilken side som vises: #, #aksje/KODE, #analyse, #sporsmal/ID/DAGER
 function vis() {
-  if (!AKSJER.length) return;
+  if (!DATA) return;
+  if (location.hash.startsWith("#liste=")) return hentListeFraLenke();
   const [side, id, p] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (!AKSJER.length) return visOversikt();
   if (side === "aksje") visDetalj(id);
   else if (side === "sporsmal") visSporsmal(id, p ? +p : null);
   else if (side === "analyse") visAnalyse();
   else visOversikt();
 }
 
+// ---------- Listen din (lagres bare i denne nettleseren) ----------
+const LAGER = "bors.minListe";
+const kort = kode => kode.replace(/\.OL$/, "");
+const ALLE = new Map();     // alle aksjer på Oslo Børs, etter kode
+function minListe() {
+  try { const l = JSON.parse(localStorage.getItem(LAGER)); if (Array.isArray(l)) return l; } catch (e) {}
+  return DATA.standard || DATA.aksjer.map(a => a.kode);   // startlisten til listen er endret første gang
+}
+function lagreListe(l) { localStorage.setItem(LAGER, JSON.stringify(l)); }
+async function byggAksjer() {
+  const koder = minListe().filter(k => ALLE.has(k));
+  const hist = await Promise.all(koder.map(k => hentHistorikk(k).catch(() => null)));
+  AKSJER = koder.map((k, i) => regnUt(ALLE.get(k), hist[i]));
+}
+
+let beskjedTid;
+function beskjed(tekst, angre) {
+  const b = document.getElementById("beskjed"), knapp = document.getElementById("angre");
+  document.getElementById("beskjedTekst").textContent = tekst;
+  knapp.hidden = !angre;
+  knapp.onclick = () => { b.style.display = "none"; angre(); };
+  b.style.display = "flex";
+  clearTimeout(beskjedTid);
+  beskjedTid = setTimeout(() => b.style.display = "none", angre ? 8000 : 4000);
+}
+
+function sporOm(tittel, tekst, ja, fare) {   // kontrollspørsmål med Avbryt og ja-knapp
+  const d = document.getElementById("bekreft");
+  document.getElementById("bkTittel").textContent = tittel;
+  document.getElementById("bkTekst").textContent = tekst;
+  const jaKnapp = document.getElementById("bkJa");
+  jaKnapp.textContent = ja;
+  jaKnapp.className = "knapp" + (fare ? " fare" : "");
+  d.showModal();
+  document.getElementById("bkNei").focus();
+  return new Promise(svar => {
+    jaKnapp.onclick = () => { d.close(); svar(true); };
+    document.getElementById("bkNei").onclick = () => { d.close(); svar(false); };
+    d.oncancel = () => svar(false);
+  });
+}
+
+async function leggTil(kode) {
+  const l = minListe();
+  if (!l.includes(kode)) { l.push(kode); lagreListe(l); }
+  document.getElementById("leggTil").close();
+  await byggAksjer();
+  location.hash = "";
+  vis();
+  beskjed(`${ALLE.get(kode).navn} er lagt til`);
+}
+
+async function fjern(kode) {
+  const a = ALLE.get(kode);
+  const ok = await sporOm("Fjerne selskapet?", `Vil du fjerne ${a.navn} (${kort(kode)}) fra listen din?`, "Fjern", true);
+  if (!ok) return;
+  const før = minListe();
+  lagreListe(før.filter(k => k !== kode));
+  await byggAksjer();
+  if (location.hash.startsWith("#aksje/")) location.hash = ""; else vis();
+  beskjed(`${a.navn} er fjernet`, async () => { lagreListe(før); await byggAksjer(); vis(); beskjed(`${a.navn} er tilbake på listen`); });
+}
+
+function visTreff() {
+  const q = document.getElementById("sokFelt").value.trim().toLowerCase().replace(/\.ol$/, "");
+  const boks = document.getElementById("treff");
+  if (!q) { boks.innerHTML = ""; return; }
+  const l = minListe();
+  const poeng = a => { const k = kort(a.kode).toLowerCase(), n = a.navn.toLowerCase();
+    return k === q ? 0 : k.startsWith(q) ? 1 : n.startsWith(q) ? 2 : n.includes(q) ? 3 : 9; };
+  const treff = [...ALLE.values()].filter(a => poeng(a) < 9).sort((x, y) => poeng(x) - poeng(y) || x.navn.localeCompare(y.navn, "nb")).slice(0, 8);
+  if (!treff.length) {
+    boks.innerHTML = `<div class="melding">Fant ingen aksje på Oslo Børs med «${q.toUpperCase().replace(/</g, "")}». Sjekk koden, eller søk på en del av navnet.</div>`;
+    return;
+  }
+  boks.innerHTML = treff.map(a => `<div class="treff"><span class="n"><b>${a.navn}</b><span class="liten">${kort(a.kode)} · ${nf(a.kurs)} ${a.valuta}</span></span>
+    ${l.includes(a.kode) ? `<span class="liten">Står på listen</span>` : `<button class="knapp" data-kode="${a.kode}">Legg til</button>`}</div>`).join("");
+  boks.querySelectorAll("[data-kode]").forEach(b => b.onclick = () => leggTil(b.dataset.kode));
+}
+
+function lenkeTilListe() {
+  return location.origin + location.pathname + "#liste=" + minListe().map(kort).join(",");
+}
+
+async function hentListeFraLenke() {
+  const koder = decodeURIComponent(location.hash.slice(7)).split(",").map(k => k.trim().toUpperCase()).filter(Boolean)
+    .map(k => k.endsWith(".OL") ? k : k + ".OL");
+  const gyldige = [...new Set(koder)].filter(k => ALLE.has(k));
+  history.replaceState(null, "", location.pathname);
+  if (!gyldige.length) { vis(); beskjed("Lenken inneholdt ingen kjente selskaper"); return; }
+  const navn = gyldige.map(k => ALLE.get(k).navn).join(", ");
+  const ok = await sporOm("Bruke listen fra lenken?",
+    `Lenken har ${gyldige.length} selskaper: ${navn}. Den erstatter listen på denne enheten (${minListe().length} selskaper i dag).`, "Bruk listen");
+  if (ok) { lagreListe(gyldige); await byggAksjer(); }
+  vis();
+  if (ok) beskjed("Listen er lagret på denne enheten");
+}
+
+document.getElementById("leggTilKnapp").onclick = () => {
+  const f = document.getElementById("sokFelt");
+  f.value = ""; visTreff();
+  document.getElementById("leggTil").showModal(); f.focus();
+};
+document.getElementById("sokFelt").addEventListener("input", visTreff);
+document.getElementById("kopierKnapp").onclick = () => {
+  document.getElementById("lenkeFelt").value = lenkeTilListe();
+  document.getElementById("delKnapp").hidden = !navigator.share;
+  document.getElementById("kopier").showModal();
+};
+document.getElementById("kopierLenke").onclick = async () => {
+  const f = document.getElementById("lenkeFelt");
+  try { await navigator.clipboard.writeText(f.value); } catch (e) { f.select(); document.execCommand("copy"); }
+  document.getElementById("kopier").close();
+  beskjed("Lenken er kopiert. Lim den inn i en e-post eller SMS til deg selv.");
+};
+document.getElementById("delKnapp").onclick = () =>
+  navigator.share({ title: "Børsoversikt – listen min", url: lenkeTilListe() }).catch(() => {});
+document.querySelectorAll("dialog.vindu [data-lukk]").forEach(b => b.onclick = () => b.closest("dialog").close());
+document.querySelectorAll("dialog.vindu").forEach(d => d.addEventListener("click", e => { if (e.target === d && d.id !== "bekreft") d.close(); }));
+
 async function last() {
   try {
     DATA = await (await fetch("data/kurser.json?t=" + Date.now())).json();
-    const hist = await Promise.all(DATA.aksjer.map(a => hentHistorikk(a.kode).catch(() => null)));
-    AKSJER = DATA.aksjer.map((a, i) => regnUt(a, hist[i]));
+    ALLE.clear();
+    DATA.aksjer.forEach(a => ALLE.set(a.kode, a));
+    await byggAksjer();
     const t = new Date(DATA.oppdatert);
+    const mangler = DATA.feil.filter(k => minListe().includes(k)).map(kort);
     document.getElementById("oppdatert").textContent = "Data hentet " +
       t.toLocaleString("nb-NO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) +
-      (DATA.feil.length ? " · Fant ikke: " + DATA.feil.join(", ") : "");
+      (mangler.length ? " · Fant ikke nye tall for: " + mangler.join(", ") : "");
+    visSignatur(t);
     vis();
   } catch (e) {
     console.error(e);
@@ -701,6 +1032,22 @@ async function last() {
   }
 }
 window.addEventListener("hashchange", vis);
+
+// ---------- Hjelpevinduet ----------
+function visSignatur(t) {
+  const hentet = t ? ` · Kurser hentet ${t.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${t.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" })}` : "";
+  document.getElementById("signatur").textContent = `Et Enur-program · versjon ${VERSJON}${hentet}`;
+}
+visSignatur(null);
+const hjelp = document.getElementById("hjelp");
+document.getElementById("hjelpKnapp").onclick = () => hjelp.showModal();
+document.getElementById("hjelpLukk").onclick = () => hjelp.close();
+hjelp.addEventListener("click", e => { if (e.target === hjelp) hjelp.close(); });
+document.querySelector(".hfaner").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  hjelp.querySelectorAll(".hfaner button").forEach(x => x.setAttribute("aria-selected", x === b));
+  hjelp.querySelectorAll(".tp").forEach(p => p.hidden = p.dataset.p !== b.dataset.t);
+});
 let venteTid, bredde = innerWidth;  // tegn på nytt når skjermen endrer bredde (f.eks. når Folden åpnes)
 window.addEventListener("resize", () => {
   if (innerWidth === bredde) return;
@@ -708,7 +1055,7 @@ window.addEventListener("resize", () => {
 });
 last();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});  // gjør siden installerbar
-setInterval(() => { if (!location.hash) last(); }, 5 * 60 * 1000);  // se etter nye kurser hvert 5. minutt
+setInterval(() => { if (!location.hash && !document.querySelector("dialog[open]")) last(); }, 5 * 60 * 1000);  // se etter nye kurser hvert 5. minutt
 </script>
 </body>
 </html>
