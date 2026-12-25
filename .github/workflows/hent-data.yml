@@ -1,6 +1,6 @@
 # Henter børsdata automatisk og lagrer dem i data/-mappen, som nettsiden leser.
 #  - Kurs og nøkkeltall: ca. hvert 20. minutt mens Oslo Børs er åpen
-#  - Kurshistorikk og utbytte: én gang om dagen etter stengetid
+#  - Lista over alle aksjer på Oslo Børs, kurshistorikk og utbytte: én gang om dagen etter stengetid
 #  - Alt sammen med en gang når aksjelisten endres
 name: Hent børsdata
 on:
@@ -16,6 +16,7 @@ concurrency: borsdata
 jobs:
   hent:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +27,7 @@ jobs:
           if [ "${{ github.event.schedule }}" = "*/20 7-15 * * 1-5" ]; then
             python hent_data.py kurs
           else
-            python hent_data.py kurs historikk
+            python hent_data.py liste kurs historikk
           fi
       - name: Lagre nye data
         run: |

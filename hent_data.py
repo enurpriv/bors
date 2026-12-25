@@ -1,10 +1,15 @@
-"""Henter børsdata fra Yahoo Finance for aksjene i aksjer.txt.
+"""Henter børsdata fra Yahoo Finance for alle aksjer på Oslo Børs.
 
-To typer kjøring (styres av GitHub, se .github/workflows/hent-data.yml):
+Hver bruker velger selv sine selskaper på siden (lagres i nettleseren), så her hentes alle.
+aksjer.txt er startlisten som nye brukere og nye enheter får.
+
+Kjøringer (styres av GitHub, se .github/workflows/hent-data.yml):
+  python hent_data.py liste       -> data/oslo_bors.json       (alle aksjer på Oslo Børs, fra Euronext)
   python hent_data.py kurs        -> data/kurser.json          (siste kurs og nøkkeltall)
   python hent_data.py historikk   -> data/historikk/KODE.json  (kurser og utbytte i 7 år)
 Nettsiden (index.html) leser disse filene og regner ut resten."""
-import json, math, sys, datetime, pathlib, time
+import csv, io, json, math, sys, datetime, pathlib, time, urllib.request, urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 import yfinance as yf
 
 MAPPE = pathlib.Path(__file__).parent
@@ -28,8 +33,8 @@ def dato(sekunder):
         return None
 
 
-def les_liste():
-    """Leser aksjer.txt: tickerkode og navnet i kommentaren."""
+def les_startliste():
+    """Leser aksjer.txt: tickerkode og navnet i kommentaren. Dette er startlisten på siden."""
     ut = {}
     for linje in (MAPPE / "aksjer.txt").read_text(encoding="utf-8").splitlines():
         kode, _, navn = linje.partition("#")
@@ -37,6 +42,54 @@ def les_liste():
         if kode:
             ut[kode] = navn.strip() or kode
     return ut
+
+
+EURONEXT = ("https://live.euronext.com/en/pd_es/data/stocks/download?mics=XOSL%2CXOAS")  # Oslo Børs + Euronext Expand Oslo
+
+
+def hent_oslo_bors():
+    """Laster ned lista over alle aksjer på Oslo Børs fra Euronext og lagrer den i data/oslo_bors.json.
+    Går det galt, brukes forrige liste."""
+    skjema = urllib.parse.urlencode({"args[fe_type]": "csv", "args[fe_layout]": "ver",
+                                     "args[fe_decimal_separator]": ".", "args[fe_date_format]": "d/m/Y"}).encode()
+    foresp = urllib.request.Request(EURONEXT, data=skjema, headers={"User-Agent": "Mozilla/5.0"})
+    tekst = urllib.request.urlopen(foresp, timeout=60).read().decode("utf-8-sig")
+    rader = list(csv.reader(io.StringIO(tekst), delimiter=";"))
+    hode = next(i for i, r in enumerate(rader) if "Symbol" in r)
+    navn_i, kode_i, isin_i = rader[hode].index("Name"), rader[hode].index("Symbol"), rader[hode].index("ISIN")
+    ut = {}
+    for r in rader[hode + 1:]:
+        if len(r) <= max(navn_i, kode_i, isin_i):
+            continue
+        kode, isin = r[kode_i].strip().upper(), r[isin_i].strip()
+        if kode and len(isin) == 12 and kode.replace("-", "").isalnum():
+            ut[kode + ".OL"] = r[navn_i].strip()
+    if len(ut) < 100:
+        raise ValueError(f"for få aksjer i lista ({len(ut)})")
+    (DATA / "oslo_bors.json").write_text(json.dumps(dict(sorted(ut.items())), ensure_ascii=False, indent=0), encoding="utf-8")
+    print("Oslo Børs:", len(ut), "aksjer")
+
+
+def les_alle():
+    """Alle aksjer som skal hentes: hele Oslo Børs + startlisten (i tilfelle Euronext-lista mangler noe)."""
+    fil = DATA / "oslo_bors.json"
+    alle = json.loads(fil.read_text(encoding="utf-8")) if fil.exists() else {}
+    for kode, navn in les_startliste().items():
+        alle.setdefault(kode, navn)
+    return alle
+
+
+def parallelt(jobb, koder):
+    """Kjører jobben for mange aksjer samtidig (4 om gangen), og gir tilbake (kode, svar eller feil)."""
+    def en(kode):
+        try:
+            return kode, jobb(kode), None
+        except Exception as e:
+            return kode, None, e
+        finally:
+            time.sleep(0.3)
+    with ThreadPoolExecutor(4) as p:
+        return list(p.map(en, koder))
 
 
 def nokkeltall(kode, navn):
@@ -90,50 +143,56 @@ def historikk(kode):
     return {"kode": kode, "start": forste.isoformat(), "dager": dager, "kurser": kurser, "utbytte": utbytte}
 
 
-def kjor_kurs(liste):
+def kjor_kurs(alle):
     fil = DATA / "kurser.json"
     gammel = {}
     if fil.exists():  # behold forrige tall hvis en aksje feiler denne gangen
         gammel = {a["kode"]: a for a in json.loads(fil.read_text()).get("aksjer", [])}
     aksjer, feil = [], []
-    for kode, navn in liste.items():
-        try:
-            aksjer.append(nokkeltall(kode, navn))
-            print("OK", kode)
-        except Exception as e:
+    for kode, svar, e in parallelt(lambda k: nokkeltall(k, alle[k]), list(alle)):
+        if svar:
+            aksjer.append(svar)
+        else:
             print("FEIL", kode, e)
             feil.append(kode)
             if kode in gammel:
                 aksjer.append(gammel[kode])
-        time.sleep(0.5)
+    print("Kurser:", len(aksjer) - len([k for k in feil if k in gammel]), "OK,", len(feil), "feil")
     fil.write_text(json.dumps({
         "oppdatert": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "standard": list(les_startliste()),   # startlisten for nye brukere og enheter
         "feil": feil,
         "aksjer": aksjer,
     }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
-def kjor_historikk(liste):
+def kjor_historikk(alle):
     mappe = DATA / "historikk"
     mappe.mkdir(parents=True, exist_ok=True)
-    for kode in liste:
-        try:
-            (mappe / f"{kode}.json").write_text(
-                json.dumps(historikk(kode), separators=(",", ":")), encoding="utf-8")
-            print("OK historikk", kode)
-        except Exception as e:
+
+    def lagre(kode):
+        (mappe / f"{kode}.json").write_text(json.dumps(historikk(kode), separators=(",", ":")), encoding="utf-8")
+        return True
+    svar = parallelt(lagre, list(alle))
+    for kode, _, e in svar:
+        if e:
             print("FEIL historikk", kode, e)
-        time.sleep(0.5)
-    for f in mappe.glob("*.json"):  # rydd bort aksjer som er fjernet fra listen
-        if f.stem not in liste:
+    print("Historikk:", sum(1 for _, ok, _ in svar if ok), "OK")
+    for f in mappe.glob("*.json"):  # rydd bort aksjer som ikke lenger er på børsen
+        if f.stem not in alle:
             f.unlink()
 
 
 if __name__ == "__main__":
     DATA.mkdir(exist_ok=True)
-    liste = les_liste()
-    hva = sys.argv[1:] or ["kurs", "historikk"]
+    hva = sys.argv[1:] or ["liste", "kurs", "historikk"]
+    if "liste" in hva or not (DATA / "oslo_bors.json").exists():
+        try:
+            hent_oslo_bors()
+        except Exception as e:
+            print("FEIL: fikk ikke lista fra Euronext, bruker forrige:", e)
+    alle = les_alle()
     if "historikk" in hva:
-        kjor_historikk(liste)
+        kjor_historikk(alle)
     if "kurs" in hva:
-        kjor_kurs(liste)
+        kjor_kurs(alle)
