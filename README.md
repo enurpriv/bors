@@ -38,6 +38,8 @@ og økes ved hver endring som legges ut.
 | `data/` | Hentede data (lages automatisk, ikke rediger) |
 
 ## Status
+**Versjon 2.2** (2.1.2027): hjelpevinduet er bredere på PC, og fanene går over flere linjer, så alle er synlige på både PC og mobil.
+
 **Versjon 2.1** (25.12.2026): lenken «← Alle programmer» er fjernet fra siden.
 
 **Versjon 2.0** (25.12.2026): egen liste i nettleseren (legg til, fjern med bekreftelse og Angre, kopier listen til andre enheter),

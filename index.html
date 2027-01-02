@@ -34,12 +34,20 @@
   .dh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 18px 0; }
   .dh h2 { font-size: 1.4rem; margin: 0; }
   .x { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--linje); background: transparent; color: var(--tekst); font-size: 1.2rem; cursor: pointer; flex: none; }
-  .hfaner { display: flex; gap: 6px; padding: 12px 18px 0; overflow-x: auto; }
-  .hfaner button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linje); background: transparent; color: var(--tekst); font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
+  /* Bare teksten ruller, så fanene og signaturen alltid er synlige */
+  dialog#hjelp[open] { max-width: min(94vw, 740px); display: flex; flex-direction: column; max-height: 92vh; max-height: 92dvh; overflow: hidden; }
+  #hjelp > * { flex: none; }
+  #hjelp > .tp { flex: 0 1 auto; max-height: none; }
+  #hjelp [hidden] { display: none; }
+  .hfaner { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
+  .hfaner button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linje); background: transparent; color: var(--tekst); font: 600 .9rem system-ui, sans-serif; cursor: pointer; }
   .hfaner button[aria-selected=true] { background: var(--serie); border-color: var(--serie); color: #fff; }
   .tp { padding: 6px 18px 18px; max-height: min(62vh, 560px); overflow-y: auto; }
   .tp h3 { font-size: 1.02rem; margin: 16px 0 4px; }
-  .tp p, .tp li { margin: 0 0 8px; }
+  .tp p, .tp li { margin: 0 0 8px; max-width: 68ch; }
+  @media(max-width:480px){.hfaner{gap:5px;padding-left:14px;padding-right:14px}.hfaner button{padding-left:10px;padding-right:10px}}
+  /* Lav skjerm, som en mobil på siden: hele vinduet ruller, så det blir plass til teksten */
+  @media(max-height:500px){dialog#hjelp[open]{overflow-y:auto}dialog#hjelp[open]>.tp{flex:none;max-height:none}}
   .tp ul { padding-left: 20px; margin: 0 0 8px; }
   .sig { margin: 0; padding: 10px 18px 16px; border-top: 1px solid var(--linje); text-align: right; font-weight: 600; font-size: .9rem; color: var(--tekst2); }
   dialog.vindu { max-width: min(94vw, 480px); }
@@ -329,11 +337,11 @@
       <li>Rangeringer og spørsmål er et utgangspunkt for egen vurdering, ikke kjøpsråd.</li>
     </ul>
   </div>
-  <p class="sig" id="signatur">Et Enur-program · versjon 2.1</p>
+  <p class="sig" id="signatur">Et Enur-program · versjon 2.2</p>
 </dialog>
 
 <script>
-const VERSJON = "2.1";  // økes ved hver endring som legges ut
+const VERSJON = "2.2";  // økes ved hver endring som legges ut
 // ---------- Hjelpere ----------
 const nf = (x, d = 2) => x == null ? "–" : x.toLocaleString("nb-NO", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pst = x => x == null ? "–" : (x > 0 ? "+" : "") + nf(x, 1) + " %";
